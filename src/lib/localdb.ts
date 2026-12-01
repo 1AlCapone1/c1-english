@@ -24,7 +24,7 @@ const KEYS: Record<string, string[]> = {
   daily_plans: ["user_id", "day"], vocab_hidden: ["user_id", "vocab_id"], user_achievements: ["user_id", "achievement_id"], test_questions: ["test_id", "exercise_id"],
 };
 const warsawDay = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
-const uuid = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => ((Math.random() * 16) | 0).toString(16)));
+const uuid = () => (typeof globalThis.crypto?.randomUUID === "function" ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => ((Math.random() * 16) | 0).toString(16)));
 
 function defaults(table: string): Row {
   const now = new Date().toISOString();
@@ -99,8 +99,8 @@ export async function initLocalDb() {
 
 // ---------- query builder ----------
 type Filter = (r: Row) => boolean;
-type Result = { data: unknown; error: { message: string } | null; count?: number | null };
-const lc = (v: unknown) => String(v ?? "").toLowerCase();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- same loose typing as an untyped supabase-js client
+type Result = { data: any; error: { message: string } | null; count?: number | null };
 const likeRe = (pat: string, ci: boolean) => new RegExp("^" + pat.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".") + "$", ci ? "is" : "s");
 const cmp = (a: unknown, b: unknown) => (a === b ? 0 : a === null || a === undefined ? 1 : b === null || b === undefined ? -1 : (a as never) < (b as never) ? -1 : 1);
 
@@ -205,7 +205,7 @@ class Query implements PromiseLike<Result> {
 const localUser = { id: LOCAL_USER_ID, email: "local@c1", email_confirmed_at: "2026-01-01T00:00:00Z" };
 export const localDb = {
   from: (table: string) => new Query(table),
-  rpc: async (name: string, args: Record<string, unknown> = {}) => {
+  rpc: async (name: string, args: Record<string, unknown> = {}): Promise<Result> => {
     try { return { data: await localRpc(name, args, localDb), error: null }; } catch (e) { return { data: null, error: { message: e instanceof Error ? e.message : String(e) } }; }
   },
   auth: {
@@ -214,7 +214,7 @@ export const localDb = {
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
     signOut: async () => ({ error: null }),
   },
-  storage: { from: () => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: p.startsWith("http") ? p : `${import.meta.env.BASE_URL}audio/${p}` } }) }) },
+  storage: { from: (_bucket: string) => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: p.startsWith("http") ? p : `${import.meta.env.BASE_URL}audio/${p}` } }) }) },
 };
 export type LocalDb = typeof localDb;
 
