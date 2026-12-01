@@ -1,10 +1,16 @@
 import { expect, type Page } from "@playwright/test";
-export const U1 = { email: process.env.E2E_USER_EMAIL!, password: process.env.E2E_USER_PASSWORD! };
-export const U2 = { email: process.env.E2E_USER2_EMAIL!, password: process.env.E2E_USER2_PASSWORD! };
-export async function login(page: Page, u = U1) {
-  await page.goto("/#/login");
-  await page.getByTestId("email").fill(u.email);
-  await page.getByTestId("password").fill(u.password);
-  await page.getByTestId("login-submit").click();
-  await expect(page).toHaveURL(/#\/dashboard/, { timeout: 20_000 });
+
+/** No login any more: every Playwright context is a fresh browser with empty local data. */
+export async function login(page: Page) {
+  await page.goto("/#/dashboard");
+  await expect(page.locator("main")).toBeVisible({ timeout: 20_000 });
+}
+
+/** Read a local table (the app stores each table in localStorage under c1:t:<table>). */
+export async function table<T = Record<string, unknown>>(page: Page, name: string): Promise<T[]> {
+  return page.evaluate((n) => JSON.parse(localStorage.getItem("c1:t:" + n) || "[]"), name);
+}
+/** Overwrite a local table and reload so the app re-reads it. */
+export async function setTable(page: Page, name: string, rows: unknown[]) {
+  await page.evaluate(([n, r]) => localStorage.setItem("c1:t:" + n, JSON.stringify(r)), [name, rows] as const);
 }

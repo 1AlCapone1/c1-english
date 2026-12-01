@@ -22,16 +22,14 @@ export function ThemeToggle() {
 }
 
 export function Protected({ admin = false }: { admin?: boolean }) {
-  const { session, profile, loading } = useAuth();
-  const loc = useLocation();
+  const { profile, loading } = useAuth();
   if (loading) return <div className="p-8"><Loading /></div>;
-  if (!session) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
   if (admin && profile?.role !== "admin") return <Navigate to="/dashboard" replace />;
   return <Shell><Outlet /></Shell>;
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  const { profile, signOut } = useAuth();
+  const { profile } = useAuth();
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [loc.pathname]);
@@ -50,7 +48,6 @@ function Shell({ children }: { children: ReactNode }) {
         <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
           <span className="hidden max-w-[12rem] truncate text-sm text-ink-soft md:inline dark:text-[#9AA3B8]">{profile?.display_name}</span>
-          <button className="rounded-lg px-2.5 py-1.5 text-sm hover:bg-black/5 dark:hover:bg-white/10" onClick={signOut}>Wyloguj</button>
         </div>
       </div>
     </header>

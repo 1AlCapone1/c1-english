@@ -36,7 +36,7 @@ export default function Dashboard() {
       <Stat label="Gramatyka" value={`${d.lessons_mastered}`} sub={`opanowanych zagadnień · ukończone lekcje: ${d.lessons_done}/${d.lessons_total}`} />
     </div>
     <div className="mt-4 grid gap-4 lg:grid-cols-3">
-      <Card className="lg:col-span-2"><div className="flex items-center justify-between"><h2 className="font-display text-lg font-bold">Minuty nauki – ostatnie 14 dni</h2><Pill>dane z Twojego konta</Pill></div><div className="mt-3"><BarChart data={days} unit=" min" /></div></Card>
+      <Card className="lg:col-span-2"><div className="flex items-center justify-between"><h2 className="font-display text-lg font-bold">Minuty nauki – ostatnie 14 dni</h2><Pill>Twoje dane</Pill></div><div className="mt-3"><BarChart data={days} unit=" min" /></div></Card>
       <Card><h2 className="font-display text-lg font-bold">Realizacja kursu</h2><div className="mt-2 font-display text-4xl font-extrabold">{course}%</div><div className="mt-3"><Progress value={course} /></div><p className="mt-2 text-sm text-ink-soft">Średnia z poznanego słownictwa i ukończonych lekcji gramatyki.</p></Card>
     </div>
     <div className="mt-4 grid gap-4 lg:grid-cols-3">

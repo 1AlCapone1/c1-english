@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { login } from "./helpers";
+import { login, table } from "./helpers";
 
 test("flashcard: wrong answer forces correction, then saves progress", async ({ page }) => {
   await login(page);
@@ -39,6 +39,12 @@ test("test: answers are graded and stored in history", async ({ page }) => {
 });
 test("mistakes from the test appear in the Mistake Notebook", async ({ page }) => {
   await login(page);
+  await page.goto("/#/tests");
+  await page.getByLabel("Długość").selectOption("10");
+  await page.getByTestId("start-test").click();
+  await page.getByTestId("finish").click({ timeout: 20_000 });
+  await page.getByTestId("finish-confirm").click();
+  await expect(page.getByText("Wynik zapisano w historii")).toBeVisible({ timeout: 15_000 });
   await page.goto("/#/mistakes");
   await expect(page.getByText(/test:mixed|flashcards|daily:/).first()).toBeVisible({ timeout: 15_000 });
 });
@@ -123,10 +129,38 @@ test("'Dobrze jest napisane – zalicz' accepts the learner's answer and reports
   await page.getByTestId("accept-own").click();
   await expect(page.getByText("Zaliczone – Twoja odpowiedź")).toBeVisible();
   await expect(page.getByTestId("srs-rating")).toBeVisible();              // no retyping: straight to rating
-  // the report was stored for the admin; remove it again so test runs don't pile up
-  const { createClient } = await import("@supabase/supabase-js");
-  const c = createClient(process.env.VITE_SUPABASE_URL!, process.env.VITE_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });
-  await c.auth.signInWithPassword({ email: process.env.E2E_USER_EMAIL!, password: process.env.E2E_USER_PASSWORD! });
-  await expect.poll(async () => (await c.from("answer_reports").select("id").eq("user_answer", "my own variant")).data?.length ?? 0).toBeGreaterThan(0);
-  await c.from("answer_reports").delete().eq("user_answer", "my own variant");
+  // the report was stored locally and shows up in the admin panel
+  await expect.poll(async () => (await table<{ user_answer: string }>(page, "answer_reports")).filter((r) => r.user_answer === "my own variant").length).toBeGreaterThan(0);
+});
+
+test("no login: old auth links open the app; backup export → clear → import restores progress", async ({ page }) => {
+  await page.goto("/#/login");
+  await expect(page).toHaveURL(/#\/dashboard/);
+  await expect(page.getByText("Wyloguj")).toHaveCount(0);
+  // create some progress: a finished test
+  await page.goto("/#/tests");
+  await page.getByLabel("Długość").selectOption("10");
+  await page.getByTestId("start-test").click();
+  await page.getByTestId("finish").click({ timeout: 20_000 });
+  await page.getByTestId("finish-confirm").click();
+  await expect(page.getByText("Wynik zapisano w historii")).toBeVisible({ timeout: 15_000 });
+  expect(await table(page, "test_attempts")).toHaveLength(1);
+  // export
+  await page.goto("/#/settings");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("backup-export").click()]);
+  expect(dl.suggestedFilename()).toMatch(/^c1-english-kopia-\d{4}-\d{2}-\d{2}\.json$/);
+  const file = await dl.path();
+  // clear everything
+  await page.getByRole("button", { name: "Usuń wszystkie dane" }).click();
+  await page.getByRole("button", { name: "Tak" }).click();
+  await expect.poll(async () => (await table(page, "test_attempts")).length).toBe(0);
+  // a wrong file is rejected
+  await page.getByTestId("backup-file").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from('{"app":"other"}') });
+  await expect(page.getByText("To nie jest kopia zapasowa tej aplikacji.")).toBeVisible();
+  // the real backup brings the test back
+  await page.getByTestId("backup-file").setInputFiles(file!);
+  await expect(page.getByText(/Przywrócono dane z kopii/)).toBeVisible();
+  await expect.poll(async () => (await table(page, "test_attempts")).length).toBe(1);
+  await page.goto("/#/tests");
+  await expect(page.getByRole("cell", { name: /Test mieszany/ }).first()).toBeVisible({ timeout: 15_000 });
 });

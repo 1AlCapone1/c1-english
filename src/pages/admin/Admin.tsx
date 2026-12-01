@@ -25,7 +25,7 @@ const TEMPLATES: Record<TableName, object> = {
 export default function Admin() {
   const [tab, setTab] = useState<Tab>("stats");
   return <div>
-    <PageHeader eyebrow="Administrator" title="Panel administratora" lead="Zmiany zapisują się w bazie. Uprawnienia sprawdza baza danych – zwykły użytkownik nie może zapisać zmian, nawet znając adres tej strony." />
+    <PageHeader eyebrow="Administrator" title="Panel administratora" lead="Zmiany treści zapisują się w tej przeglądarce i trafiają do kopii zapasowej (Ustawienia)." />
     <div className="mb-4 flex flex-wrap gap-1.5">{TABS.map(([k, n]) => <button key={k} onClick={() => setTab(k)} className={cx("rounded-full border px-3 py-1.5 text-sm", tab === k ? "bg-ink font-bold text-white dark:bg-white dark:text-ink" : "border-black/15 dark:border-white/15")}>{n}</button>)}</div>
     {tab === "stats" ? <Stats /> : tab === "reports" ? <Reports /> : <TableEditor key={tab} table={tab} />}
   </div>;
@@ -35,7 +35,7 @@ function Stats() {
   const { data, error, loading, reload } = useAsync(async () => unwrap(await supabase.rpc("admin_stats")) as { users: number; active_7d: number; sessions_7d: number; tests_total: number; avg_test_pct: number | null; content: Record<string, number> });
   if (loading) return <Loading />;
   if (error || !data) return <ErrorBox error={error ?? ""} onRetry={reload} />;
-  return <div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Stat label="Użytkownicy" value={data.users} /><Stat label="Aktywni (7 dni)" value={data.active_7d} sub={`${data.sessions_7d} sesji`} /><Stat label="Testy rozwiązane" value={data.tests_total} sub={data.avg_test_pct !== null ? `średnio ${data.avg_test_pct}%` : ""} /><Stat label="Ćwiczenia w bazie" value={data.content.exercises} /></div>
+  return <div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Stat label="Sesje (7 dni)" value={data.sessions_7d} /><Stat label="Testy rozwiązane" value={data.tests_total} sub={data.avg_test_pct !== null ? `średnio ${data.avg_test_pct}%` : ""} /><Stat label="Ćwiczenia w bazie" value={data.content.exercises} /></div>
     <Card className="mt-4"><h2 className="font-display text-lg font-bold">Zawartość bazy</h2><ul className="mt-2 grid gap-1 sm:grid-cols-3">{Object.entries(data.content).map(([k, v]) => <li key={k} className="flex justify-between gap-3"><span>{k}</span><b>{v}</b></li>)}</ul></Card></div>;
 }
 
@@ -121,7 +121,7 @@ function Reports() {
       <Card className="p-0"><ul>{list.data.map((r) => <li key={r.id} className="flex flex-col gap-1 border-t border-black/5 p-3 first:border-0 dark:border-white/5">
         <div className="text-sm text-ink-soft">{new Date(r.created_at).toLocaleString("pl-PL")} · {r.source}</div>
         <div className="text-sm">{r.prompt}</div>
-        <div>Użytkownik: <b className="font-mono">{r.user_answer}</b> · klucz: <b className="font-mono">{r.expected}</b></div>
+        <div>Twoja odpowiedź: <b className="font-mono">{r.user_answer}</b> · klucz: <b className="font-mono">{r.expected}</b></div>
         {status === "new" && <div className="mt-1 flex gap-2">{(r.exercise_id || r.vocab_id) && <Button size="sm" onClick={() => addVariant(r)}>Dodaj jako poprawny wariant</Button>}<Button size="sm" variant="quiet" onClick={() => setRep(r.id, "rejected")}>Odrzuć</Button></div>}
       </li>)}</ul></Card>}
   </div>;

@@ -1,30 +1,23 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../lib/auth";
 import { listHidden, unhideWord, updateProfile } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
-import { supabase, translateError } from "../lib/supabase";
+import { clearAll, exportAll, importAll, lastBackup, markBackup, usedBytes } from "../lib/localdb";
 import { applyTheme } from "../lib/theme";
-import { Button, Card, Feedback, Loading, PageHeader, inputCls } from "../components/ui";
+import { Button, Card, Confirm, Feedback, Loading, PageHeader, inputCls } from "../components/ui";
 import type { Level } from "../lib/types";
 
 export default function Settings() {
-  const { profile, session, refreshProfile } = useAuth();
+  const { profile, refreshProfile } = useAuth();
   const [name, setName] = useState(profile?.display_name ?? ""); const [level, setLevel] = useState<Level>(profile?.level ?? "B2"); const [goal, setGoal] = useState(profile?.daily_goal_min ?? 20); const [theme, setTheme] = useState(profile?.theme ?? "system");
   const [msg, setMsg] = useState<{ tone: "ok" | "bad"; t: string } | null>(null);
-  const [pw, setPw] = useState(""); const [pwMsg, setPwMsg] = useState<{ tone: "ok" | "bad"; t: string } | null>(null);
   async function save(e: FormEvent) {
     e.preventDefault(); setMsg(null);
     if (name.trim().length < 2) return setMsg({ tone: "bad", t: "Nazwa musi mieć co najmniej 2 znaki." });
     try { await updateProfile({ display_name: name.trim().slice(0, 60), level, daily_goal_min: goal, theme }); applyTheme(theme); await refreshProfile(); setMsg({ tone: "ok", t: "Zapisano." }); } catch (er) { setMsg({ tone: "bad", t: er instanceof Error ? er.message : String(er) }); }
   }
-  async function changePw(e: FormEvent) {
-    e.preventDefault(); setPwMsg(null);
-    if (pw.length < 8 || !/[0-9]/.test(pw) || !/[A-Za-z]/.test(pw)) return setPwMsg({ tone: "bad", t: "Hasło musi mieć co najmniej 8 znaków, w tym literę i cyfrę." });
-    const { error } = await supabase.auth.updateUser({ password: pw });
-    setPwMsg(error ? { tone: "bad", t: translateError(error.message) } : { tone: "ok", t: "Hasło zmienione." }); setPw("");
-  }
   return <div className="max-w-2xl">
-    <PageHeader title="Ustawienia konta" lead={session?.user.email} />
+    <PageHeader title="Ustawienia" lead="Dane zapisują się tylko w tej przeglądarce na tym urządzeniu." />
     <Card><form onSubmit={save} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1 text-sm font-bold">Imię lub pseudonim<input className={inputCls} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
       <label className="flex flex-col gap-1 text-sm font-bold">Aktualny poziom<select className={inputCls} value={level} onChange={(e) => setLevel(e.target.value as Level)}>{["B2", "C1", "C2"].map((l) => <option key={l}>{l}</option>)}</select></label>
@@ -32,7 +25,7 @@ export default function Settings() {
       <label className="flex flex-col gap-1 text-sm font-bold">Motyw<select className={inputCls} value={theme} onChange={(e) => setTheme(e.target.value as typeof theme)}><option value="system">Systemowy</option><option value="light">Jasny</option><option value="dark">Ciemny</option></select></label>
       {msg && <Feedback tone={msg.tone}>{msg.t}</Feedback>}
       <div><Button type="submit">Zapisz</Button></div></form></Card>
-    <Card className="mt-4"><h2 className="font-display text-lg font-bold">Zmiana hasła</h2><form onSubmit={changePw} className="mt-3 flex flex-col gap-3"><input type="password" className={inputCls} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Nowe hasło" autoComplete="new-password" aria-label="Nowe hasło" />{pwMsg && <Feedback tone={pwMsg.tone}>{pwMsg.t}</Feedback>}<div><Button type="submit" variant="quiet">Zmień hasło</Button></div></form></Card>
+    <Backup />
     <HiddenWords />
   </div>;
 }
@@ -48,5 +41,37 @@ function HiddenWords() {
       <ul className="mt-3">{list.data.map((v) => <li key={v.id} className="flex items-center justify-between gap-3 border-t border-black/5 py-2 first:border-0 dark:border-white/5">
         <span><b>{v.term}</b> <span className="text-ink-soft">– {v.translation_pl}</span></span>
         <Button size="sm" variant="quiet" disabled={busy === v.id} onClick={async () => { setBusy(v.id); try { await unhideWord(v.id); list.reload(); } finally { setBusy(null); } }}>Przywróć</Button></li>)}</ul>}
+  </Card></div>;
+}
+
+
+/** Everything lives in this browser – the backup file is the only way to move progress or keep it safe. */
+function Backup() {
+  const file = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState<{ tone: "ok" | "bad" | "warn"; t: string } | null>(null);
+  const [, force] = useState(0);
+  const last = lastBackup();
+  function download() {
+    const blob = new Blob([JSON.stringify(exportAll())], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `c1-english-kopia-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    markBackup(); force((n) => n + 1); setMsg({ tone: "ok", t: "Kopia zapasowa pobrana." });
+  }
+  async function restore(f: File) {
+    setMsg(null);
+    try { importAll(JSON.parse(await f.text())); setMsg({ tone: "ok", t: "Przywrócono dane z kopii. Odświeżam…" }); setTimeout(() => location.reload(), 800); }
+    catch (e) { setMsg({ tone: "bad", t: e instanceof SyntaxError ? "Plik nie jest poprawną kopią (JSON)." : e instanceof Error ? e.message : String(e) }); }
+  }
+  return <div data-testid="backup"><Card className="mt-4"><h2 className="font-display text-lg font-bold">Kopia zapasowa</h2>
+    <p className="mt-1 text-sm text-ink-soft">Postępy (fiszki, powtórki, błędy, testy, wypracowania) są zapisane w tej przeglądarce. Wyczyszczenie danych przeglądarki je usunie – rób kopię co jakiś czas. Plik kopii przeniesiesz też na inne urządzenie.</p>
+    <p className="mt-2 text-sm">Ostatnia kopia: <b>{last ? new Date(last).toLocaleString("pl-PL") : "jeszcze nie zrobiona"}</b> · zajęte miejsce: {(usedBytes() / 1024).toFixed(0)} KB</p>
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <Button onClick={download} data-testid="backup-export">Pobierz kopię</Button>
+      <Button variant="quiet" onClick={() => file.current?.click()} data-testid="backup-import">Wczytaj kopię…</Button>
+      <input ref={file} type="file" accept="application/json,.json" className="hidden" data-testid="backup-file" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void restore(f); }} />
+      <Confirm label="Usunąć wszystkie postępy z tej przeglądarki?" onConfirm={() => { clearAll(); location.reload(); }}><Button variant="danger">Usuń wszystkie dane</Button></Confirm>
+    </div>
+    {msg && <div className="mt-3"><Feedback tone={msg.tone}>{msg.t}</Feedback></div>}
   </Card></div>;
 }

@@ -1,28 +1,21 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
-import { login } from "./helpers";
+import { login, table } from "./helpers";
 
 /**
- * SRS + active writing, end to end with a dedicated account (user 3) whose SRS state is reset first:
- * answers are written from memory, checked, then rated Again/Hard/Good/Easy; the schedule in the database follows the rating.
+ * SRS + active writing, end to end on a fresh browser (empty local data):
+ * answers are written from memory, checked, then rated Again/Hard/Good/Easy; the stored schedule follows the rating.
  */
-const U3 = { email: "e2e-user3@c1-english.test", password: process.env.E2E_USER_PASSWORD! };
-const url = process.env.VITE_SUPABASE_URL!, key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY!;
-async function db() { const c = createClient(url, key, { auth: { persistSession: false } }); const { error } = await c.auth.signInWithPassword(U3); if (error) throw error; return c; }
 const counter = async (page: Page) => Number((await page.getByTestId("srs-counter").textContent({ timeout: 10_000 }))!.match(/Element (\d+)/)![1]);
 
 test.skip(({ isMobile }) => isMobile, "desktop project only");
 
 test("SRS session: write from memory, check, rate, schedule updates; typo vs error; summary", async ({ page }) => {
   test.setTimeout(180_000);
-  const c = await db();
-  const me = (await c.auth.getUser()).data.user!.id;
-  for (const t of ["srs_reviews", "flashcard_progress", "exercise_progress", "mistakes", "vocab_hidden"]) await c.from(t).delete().eq("user_id", me);
-  await c.from("profiles").update({ srs_new_per_day: 5 }).eq("id", me);
-
-  await login(page, U3);
+  await login(page);
   await page.goto("/#/review");
   await expect(page.getByTestId("srs-due")).toHaveText("0", { timeout: 20_000 });
+  await page.getByTestId("srs-new-limit").selectOption("5");
+  await expect(page.getByTestId("srs-new-limit")).toHaveValue("5");
   await page.getByTestId("srs-start").click();
   // preview of the words; remember the answers (Polish → English)
   await expect(page.getByTestId("word-preview")).toBeVisible({ timeout: 20_000 });
@@ -99,16 +92,19 @@ test("SRS session: write from memory, check, rate, schedule updates; typo vs err
   expect(Number(await page.getByTestId("srs-sum-bad").textContent())).toBeGreaterThanOrEqual(1);
   await expect(page.getByText("Wymaga dodatkowej nauki")).toBeVisible();
 
-  // the database follows the ratings
-  const { data: rev } = await c.from("srs_reviews").select("grade, correct, vocab_id, exercise_id").eq("user_id", me).order("reviewed_at");
-  expect(rev![0].grade).toBe("easy"); expect(rev![0].correct).toBe(true);
-  expect(rev![1].grade).toBe("again"); expect(rev![1].correct).toBe(false);
-  const { data: p1 } = await c.from("flashcard_progress").select("interval_days, ease").eq("vocab_id", rev![0].vocab_id).single();
-  expect(Number(p1!.interval_days)).toBeGreaterThanOrEqual(3.5);
-  expect(Number(p1!.ease)).toBeCloseTo(2.65, 2);
-  const { data: p2 } = await c.from("flashcard_progress").select("interval_days, lapses, due_at").eq("vocab_id", rev![1].vocab_id).single();
-  expect(Number(p2!.interval_days)).toBe(0); expect(p2!.lapses).toBe(1);
-  expect(new Date(p2!.due_at).getTime() - Date.now()).toBeLessThan(11 * 60_000);
+  // the stored schedule follows the ratings
+  type Rev = { grade: string; correct: boolean; vocab_id: string; reviewed_at: string };
+  type Prog = { vocab_id: string; interval_days: number; ease: number; lapses: number; due_at: string };
+  const rev = (await table<Rev>(page, "srs_reviews")).sort((a, b) => a.reviewed_at.localeCompare(b.reviewed_at));
+  expect(rev[0].grade).toBe("easy"); expect(rev[0].correct).toBe(true);
+  expect(rev[1].grade).toBe("again"); expect(rev[1].correct).toBe(false);
+  const prog = await table<Prog>(page, "flashcard_progress");
+  const p1 = prog.find((p) => p.vocab_id === rev[0].vocab_id)!;
+  expect(Number(p1.interval_days)).toBeGreaterThanOrEqual(3.5);
+  expect(Number(p1.ease)).toBeCloseTo(2.65, 2);
+  const p2 = prog.find((p) => p.vocab_id === rev[1].vocab_id)!;
+  expect(Number(p2.interval_days)).toBe(0); expect(p2.lapses).toBe(1);
+  expect(new Date(p2.due_at).getTime() - Date.now()).toBeLessThan(11 * 60_000);
   // the failed word is due again soon and shows up in today's count
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("srs-due")).not.toHaveText("0", { timeout: 20_000 });

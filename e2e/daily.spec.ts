@@ -1,15 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
-import { login, U1, U2 } from "./helpers";
+import { login, table } from "./helpers";
 
-/** Full daily lesson driven only with the keyboard (Enter, letter keys). Desktop uses user 1, phone uses user 2. */
-const url = process.env.VITE_SUPABASE_URL!, key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY!;
-async function resetTodaysPlan(u: { email: string; password: string }) {
-  const c = createClient(url, key, { auth: { persistSession: false } });
-  const { error } = await c.auth.signInWithPassword(u); if (error) throw error;
-  await c.from("daily_plans").delete().gte("day", "2000-01-01"); // RLS: only this user's own plans
-  await c.from("vocab_hidden").delete().gte("created_at", "2000-01-01"); // words removed by earlier runs come back
-}
+/** Full daily lesson driven only with the keyboard (Enter, letter keys), on desktop and on a phone. Each run starts with empty local data. */
 const stage = (page: Page) => page.getByTestId("daily").getAttribute("data-stage");
 async function counter(page: Page) { const t = await page.getByText(/· \d+ \/ \d+/).first().textContent(); const m = t?.match(/(\d+) \/ (\d+)/); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; }
 
@@ -52,12 +44,11 @@ async function solveSession(page: Page) {
   throw new Error("session did not finish");
 }
 
-for (const [label, user] of [["desktop", U1], ["phone", U2]] as const) {
+for (const label of ["desktop", "phone"] as const) {
   test(`daily lesson order and Enter navigation (${label})`, async ({ page, isMobile }) => {
     test.skip(label === "phone" ? !isMobile : !!isMobile, "runs in its own project");
     test.setTimeout(240_000);
-    await resetTodaysPlan(user);
-    await login(page, user);
+    await login(page);
     await page.goto("./#/daily");
     // 1. vocabulary first, later stages locked
     await expect.poll(() => stage(page)).toBe("vocab");
@@ -103,16 +94,16 @@ for (const [label, user] of [["desktop", U1], ["phone", U2]] as const) {
     await expect(page.getByTestId("extra-summary")).toBeVisible({ timeout: 20_000 });
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/#\/dashboard/);
-    // progress saved in the database: plan row has all four stages, and word progress was recorded
-    const c = createClient(url, key, { auth: { persistSession: false } });
-    await c.auth.signInWithPassword(user);
-    const { data: plans } = await c.from("daily_plans").select("stages, vocab_ids").order("day", { ascending: false }).limit(1);
-    expect(Object.keys(plans?.[0]?.stages ?? {}).sort()).toEqual(["exercises", "extra", "grammar", "revision", "vocab"]);
-    expect(plans?.[0]?.stages.extra).toHaveLength(1);
-    const { count } = await c.from("flashcard_progress").select("vocab_id", { count: "exact", head: true }).in("vocab_id", plans![0].vocab_ids);
-    expect(count).toBe(plans![0].vocab_ids.length);
-    // reopening shows the summary
-    await page.goto("./#/daily");
+    // progress saved locally: plan row has all stages, and word progress was recorded
+    const plans = await table<{ stages: Record<string, unknown[]>; vocab_ids: string[] }>(page, "daily_plans");
+    expect(plans).toHaveLength(1);
+    expect(Object.keys(plans[0].stages ?? {}).sort()).toEqual(["exercises", "extra", "grammar", "revision", "vocab"]);
+    expect(plans[0].stages.extra).toHaveLength(1);
+    const prog = await table<{ vocab_id: string }>(page, "flashcard_progress");
+    const ids = new Set(prog.map((p) => p.vocab_id));
+    expect(plans[0].vocab_ids.filter((v) => ids.has(v))).toHaveLength(plans[0].vocab_ids.length);
+    // reopening (also after a full reload) shows the summary – data survives in the browser
+    await page.reload(); await page.goto("./#/daily");
     await expect.poll(() => stage(page)).toBe("summary");
   });
 }

@@ -1,4 +1,4 @@
-// Data access layer – all reads/writes go through Supabase with RLS.
+// Data access layer – reads/writes go to the local, single-user database (localdb.ts) with a Supabase-like API.
 import { supabase, unwrap } from "./supabase";
 import { autoGrade, schedule, type Grade, type SrsCard } from "./srs";
 import type { Exercise, GrammarLesson, Listening, Mistake, Profile, Progress, Reading, SpeakingTask, TestAttempt, Vocab, WritingGuide } from "./types";

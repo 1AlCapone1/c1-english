@@ -15,7 +15,7 @@ export default function ProgressPage() {
   const tests = t.slice().reverse().map((x, i) => ({ label: String(i + 1), value: Math.round((x.score / x.max_score) * 100) }));
   const cats: Record<string, number> = {}; m.forEach((x) => (cats[x.category] = (cats[x.category] ?? 0) + 1));
   return <div>
-    <PageHeader eyebrow="Statystyki" title="Postępy" lead="Wszystkie liczby pochodzą z Twojego konta." />
+    <PageHeader eyebrow="Statystyki" title="Postępy" lead="Wszystkie liczby pochodzą z Twoich zapisanych postępów." />
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Stat label="Seria dni" value={d.streak} /><Stat label="Poznane słowa" value={d.words_learned} sub={`${d.words_mastered} opanowanych`} /><Stat label="Lekcje gramatyki" value={`${d.lessons_done}/${d.lessons_total}`} sub={`${d.lessons_mastered} z testem ≥ 80%`} /><Stat label="Testy" value={t.length} sub={t.length ? `średnio ${Math.round(t.reduce((q, x) => q + x.score / x.max_score, 0) / t.length * 100)}%` : "brak"} /></div>
     <div className="mt-4 grid gap-4 lg:grid-cols-2"><Card><h2 className="font-display text-lg font-bold">Minuty nauki – 30 dni</h2><div className="mt-3"><BarChart data={days} unit=" min" /></div></Card><Card><h2 className="font-display text-lg font-bold">Poprawność za pierwszym razem – 30 dni (%)</h2><div className="mt-3"><BarChart data={acc} unit="%" /></div></Card></div>
     <div className="mt-4 grid gap-4 lg:grid-cols-2"><Card><h2 className="font-display text-lg font-bold">Wyniki kolejnych testów (%)</h2><div className="mt-3">{tests.length ? <BarChart data={tests} unit="%" /> : <p className="text-ink-soft">Brak testów.</p>}</div></Card>

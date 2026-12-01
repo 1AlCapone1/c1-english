@@ -17,10 +17,6 @@ concurrency:
 jobs:
   build-test:
     runs-on: ubuntu-latest
-    env:
-      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,13 +38,7 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: End-to-end tests
-        if: ${{ env.E2E_USER_EMAIL != '' }}
         run: npx playwright test
-        env:
-          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          E2E_USER2_EMAIL: ${{ secrets.E2E_USER2_EMAIL }}
-          E2E_USER2_PASSWORD: ${{ secrets.E2E_USER2_PASSWORD }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

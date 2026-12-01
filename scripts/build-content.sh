@@ -8,3 +8,4 @@ python3 content/uoe/build.py
 python3 content/reading/build.py
 python3 content/writing/build.py
 python3 content/speaking/build.py
+python3 scripts/build_local_data.py
