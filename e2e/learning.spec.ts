@@ -174,6 +174,8 @@ test("phone app (PWA): manifest, offline start after the first visit", async ({ 
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.goto("/#/settings");
   await expect(page.getByTestId("install-app")).toBeVisible();
+  const diag = await page.evaluate(async () => ({ controlled: !!navigator.serviceWorker.controller, caches: await Promise.all((await caches.keys()).map(async (k) => [k, (await (await caches.open(k)).keys()).map((r) => r.url)])) }));
+  console.log("SW", JSON.stringify(diag).slice(0, 1500));
   // everything cached: works with the network switched off
   await context.setOffline(true);
   await page.reload();

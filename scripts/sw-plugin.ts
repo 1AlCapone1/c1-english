@@ -13,7 +13,7 @@ export function serviceWorker(): Plugin {
     generateBundle(_opts, bundle) {
       const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => statSync(`${dir}/${n}`).isDirectory() ? walk(`${dir}/${n}`) : [`${dir}/${n}`]);
       const pub = walk("public").map((f) => f.slice("public/".length));
-      const files = ["./", "index.html", ...Object.keys(bundle), ...pub].filter((f) => !f.endsWith(".map"));
+      const files = [...new Set(["./", "index.html", ...Object.keys(bundle), ...pub])].filter((f) => !f.endsWith(".map") && f !== "sw.js");
       const version = createHash("sha1").update(files.join("|")).digest("hex").slice(0, 10);
       this.emitFile({ type: "asset", fileName: "sw.js", source: SW.replace("__VERSION__", version).replace("__FILES__", JSON.stringify(files)) });
     },
