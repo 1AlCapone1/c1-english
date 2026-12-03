@@ -4,7 +4,7 @@ import { listVocab, myProgress, savedIds, toggleSaved, vocabCounts } from "../li
 import { useAsync } from "../lib/useAsync";
 import { cardStatus, STATUS_LABEL } from "../lib/srs";
 import { CATEGORIES, KIND_LABEL, REGISTER_LABEL, type Kind, type Progress as P, type Vocab } from "../lib/types";
-import { Button, Card, Empty, ErrorBox, Loading, PageHeader, Pill, inputCls } from "../components/ui";
+import { Button, Card, Empty, ErrorBox, Loading, PageHeader, Pill, inputCls, cx } from "../components/ui";
 
 export function exampleHtml(ex: string) {
   return ex.split(/(\*[^*]+\*)/).map((part, i) => part.startsWith("*") && part.endsWith("*") ? <mark key={i} className="rounded bg-amber-100 px-0.5 dark:bg-amber-900/60 dark:text-amber-100">{part.slice(1, -1)}</mark> : <span key={i}>{part}</span>);
@@ -58,25 +58,25 @@ export default function Vocabulary() {
   return <div>
     <PageHeader eyebrow="Moduł A · Vocabulary C1" title="Słownictwo" lead={`W bazie: ${total} haseł z tłumaczeniem, wymową IPA, przykładem i kolokacjami.`} actions={<Link to="/flashcards"><Button>Ucz się w fiszkach</Button></Link>} />
     <Card>
-      <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setQApplied(q.trim()); }}>
-        <input className={inputCls + " max-w-sm"} placeholder="Szukaj po angielsku lub po polsku…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Szukaj" />
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setQApplied(q.trim()); }}>
+        <input type="search" className={inputCls + " min-w-0 sm:max-w-sm"} placeholder="Szukaj (EN lub PL)…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Szukaj" />
         <Button type="submit" variant="quiet">Szukaj</Button>
         {qApplied && <Button type="button" variant="ghost" onClick={() => { setQ(""); setQApplied(""); }}>Wyczyść</Button>}
       </form>
-      <div className="mt-3 flex flex-wrap gap-2 text-sm">
-        <select className={inputCls + " w-auto"} value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Rodzaj"><option value="">Wszystkie rodzaje</option>{(Object.keys(KIND_LABEL) as Kind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]} ({byKind[k] ?? 0})</option>)}</select>
-        <select className={inputCls + " w-auto"} value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Kategoria"><option value="">Wszystkie kategorie</option>{Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v} ({byCat[k] ?? 0})</option>)}</select>
-        <select className={inputCls + " w-auto"} value={level} onChange={(e) => setLevel(e.target.value)} aria-label="Poziom"><option value="">Wszystkie poziomy</option>{["B2", "C1", "C2"].map((l) => <option key={l}>{l}</option>)}</select>
+      <div className="mt-3 grid grid-cols-1 gap-2 text-sm sm:flex sm:flex-wrap">
+        <select className={inputCls + " sm:w-auto"} value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Rodzaj"><option value="">Wszystkie rodzaje</option>{(Object.keys(KIND_LABEL) as Kind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]} ({byKind[k] ?? 0})</option>)}</select>
+        <select className={inputCls + " sm:w-auto"} value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Kategoria"><option value="">Wszystkie kategorie</option>{Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v} ({byCat[k] ?? 0})</option>)}</select>
+        <select className={inputCls + " sm:w-auto"} value={level} onChange={(e) => setLevel(e.target.value)} aria-label="Poziom"><option value="">Wszystkie poziomy</option>{["B2", "C1", "C2"].map((l) => <option key={l}>{l}</option>)}</select>
       </div>
     </Card>
     <div className="mt-4">
       {list.loading ? <Loading /> : list.error ? <ErrorBox error={list.error} onRetry={list.reload} /> : !list.data?.rows.length ? <Empty title="Brak haseł">Zmień filtry lub wyszukiwanie.</Empty> :
         <Card className="p-0"><ul>{list.data.rows.map((v) => { const st = cardStatus(prog.get(v.id)); const isOpen = open === v.id; return <li key={v.id} className="border-b border-black/5 last:border-0 dark:border-white/5">
-          <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-            <button onClick={() => star(v.id)} aria-label={saved.has(v.id) ? "Usuń z moich fiszek" : "Dodaj do moich fiszek"} title="Moje fiszki" className={saved.has(v.id) ? "text-amber-500" : "text-black/20 hover:text-amber-500 dark:text-white/20"}>★</button>
-            <button className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 text-left" onClick={() => setOpen(isOpen ? null : v.id)} aria-expanded={isOpen}>
-              <b>{v.term}</b>{v.ipa && <span className="font-mono text-xs text-ink-soft">/{v.ipa}/</span>}<span className="text-ink-soft dark:text-[#9AA3B8]">{v.translation_pl}</span></button>
-            <Pill>{KIND_LABEL[v.kind]}</Pill><Pill>{v.level}</Pill><Pill tone={st === "mastered" ? "ok" : st === "hard" ? "bad" : st === "due" ? "warn" : st === "new" ? "accent" : "neutral"}>{STATUS_LABEL[st]}</Pill>
+          <div className="flex items-start gap-3 px-4 py-3 sm:items-center">
+            <button onClick={() => star(v.id)} aria-label={saved.has(v.id) ? "Usuń z moich fiszek" : "Dodaj do moich fiszek"} title="Moje fiszki" className={cx("-m-1.5 p-1.5 text-lg leading-none", saved.has(v.id) ? "text-amber-500" : "text-black/20 hover:text-amber-500 dark:text-white/20")}>★</button>
+            <button className="flex min-w-0 flex-1 flex-col text-left sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3" onClick={() => setOpen(isOpen ? null : v.id)} aria-expanded={isOpen}>
+              <b className="break-words">{v.term}</b>{v.ipa && <span className="hidden font-mono text-xs text-ink-soft sm:inline">/{v.ipa}/</span>}<span className="text-sm text-ink-soft sm:text-base dark:text-[#9AA3B8]">{v.translation_pl}</span></button>
+            <span className="hidden sm:contents"><Pill>{KIND_LABEL[v.kind]}</Pill><Pill>{v.level}</Pill></span><Pill tone={st === "mastered" ? "ok" : st === "hard" ? "bad" : st === "due" ? "warn" : st === "new" ? "accent" : "neutral"}>{STATUS_LABEL[st]}</Pill>
           </div>
           {isOpen && <div className="bg-black/[.02] px-4 pb-4 pt-1 dark:bg-white/[.02]"><VocabDetail v={v} /></div>}
         </li>; })}</ul></Card>}

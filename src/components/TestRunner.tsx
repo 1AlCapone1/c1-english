@@ -95,7 +95,7 @@ export function TestRunner({ title, kind, items, timeLimitSec, intro, onFinished
   const answered = items.filter((x) => (answers[x.id] ?? "").trim()).length;
   return <div className="flex max-w-3xl flex-col gap-4">
     {header}
-    <div className="sticky top-[57px] z-10 -mx-1 flex items-center justify-between gap-3 rounded-lg bg-paper/95 px-1 py-2 backdrop-blur dark:bg-[#0E1320]/95">
+    <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-1 flex items-center justify-between gap-3 rounded-lg bg-paper/95 px-1 py-2 backdrop-blur dark:bg-[#0E1320]/95">
       <span className="text-sm font-bold">{answered} / {items.length} odpowiedzi</span>
       {left !== null && <span className={cx("rounded-md px-2.5 py-1 font-mono font-bold", left < 120 ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200" : "bg-black/5 dark:bg-white/10")} aria-live="polite">{fmt(left)}</span>}
     </div>

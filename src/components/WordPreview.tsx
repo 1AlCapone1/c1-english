@@ -49,7 +49,7 @@ export function WordPreview({ words, title = "Najpierw przejrzyj hasła", lead, 
         {isOpen && <div className="px-3 pb-4"><div className="mb-2"><SpeakButton text={v.term} /></div><VocabDetail v={v} /></div>}
       </li>;
     })}</ol></Card>
-    <div className="sticky bottom-0 z-10 -mx-1 mt-4 flex flex-wrap items-center gap-3 bg-paper/95 px-1 py-3 backdrop-blur dark:bg-[#0E1320]/95">
+    <div className="sticky bottom-[var(--bnav)] z-10 -mx-1 mt-4 flex flex-wrap items-center gap-3 bg-paper/95 px-1 py-3 backdrop-blur dark:bg-[#0E1320]/95">
       <Button onClick={onStart} disabled={!words.length} data-testid="preview-start">{startLabel}</Button>
       {onBack && <Button variant="quiet" onClick={onBack}>Wróć</Button>}
       <span className="hidden text-xs text-ink-soft sm:inline">lub Enter</span>

@@ -133,7 +133,7 @@ export function SrsSession({ items: initial, onExit }: { items: Item[]; onExit: 
     const weak = results.filter((r) => r.grade === "again" || r.grade === "hard" || !r.firstTry);
     return <div className="max-w-2xl" data-testid="srs-summary">
       <PageHeader eyebrow="Koniec powtórki" title={n ? `Skuteczność ${Math.round((ok / n) * 100)}%` : "Koniec sesji"} />
-      <div className="grid gap-3 sm:grid-cols-3"><Stat label="Wykonane ćwiczenia" value={n} /><Stat label="Poprawne za 1. razem" value={<span data-testid="srs-sum-ok">{ok}</span>} /><Stat label="Błędy" value={<span data-testid="srs-sum-bad">{bad}</span>} /></div>
+      <div className="grid grid-cols-3 gap-2 sm:gap-3"><Stat label="Wykonane ćwiczenia" value={n} /><Stat label="Poprawne za 1. razem" value={<span data-testid="srs-sum-ok">{ok}</span>} /><Stat label="Błędy" value={<span data-testid="srs-sum-bad">{bad}</span>} /></div>
       <div className="mt-3"><Progress value={n ? (ok / n) * 100 : 0} tone={n && ok / n >= 0.8 ? "ok" : "warn"} /></div>
       <Card className="mt-4"><h2 className="font-display text-lg font-bold">Wymaga dodatkowej nauki</h2>
         {weak.length ? <ul className="mt-2">{weak.map((r, k) => <li key={k} className="flex flex-wrap items-center justify-between gap-2 border-t border-black/5 py-2 first:border-0 dark:border-white/5">
@@ -211,7 +211,7 @@ export default function Review() {
   return <div className="max-w-3xl" data-testid="srs-page">
     <PageHeader eyebrow="Spaced repetition · active recall" title="Powtórki (SRS)"
       lead="Wpisujesz odpowiedź z pamięci – dopiero potem widzisz poprawną. Oceniasz, jak dobrze pamiętałeś (Nie pamiętam / Trudne / Dobre / Łatwe), a system ustala następną powtórkę: błąd = wcześniej, łatwo = później. Słowa i gramatyka mają wspólny harmonogram." />
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-3 gap-2 sm:gap-3">
       <Stat label="Do powtórki dziś" value={<span data-testid="srs-due">{d.dueToday}</span>} sub={`zaległe: ${d.dueNow}`} />
       <Stat label="Nowe dziś" value={d.newAllowed} sub={d.newAllowed < d.newLeft ? `limit ${d.newPerDay} – mniej przez zaległości` : `limit ${d.newPerDay} dziennie`} />
       <Stat label="Skuteczność (30 dni)" value={d.retention === null ? "–" : `${d.retention}%`} sub={`${d.reviews30} powtórek`} />
@@ -229,7 +229,7 @@ export default function Review() {
     <Card className="mt-4"><h2 className="font-display text-lg font-bold">Prognoza powtórek – 14 dni</h2>
       <p className="mt-1 text-sm text-ink-soft">Ile elementów będzie do powtórzenia każdego dnia (dziś = także zaległe).</p>
       <div className="mt-3"><BarChart data={fc} /></div></Card>
-    <div className="mt-4 grid gap-3 sm:grid-cols-3">
+    <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
       <Stat label="W nauce" value={d.learning} sub="wracają w ciągu minut" />
       <Stat label="Młode" value={d.young} sub="odstęp < 21 dni" />
       <Stat label="Dojrzałe" value={d.matureCount} sub="odstęp ≥ 21 dni" />

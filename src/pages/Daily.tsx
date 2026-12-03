@@ -164,7 +164,7 @@ type HeaderFn = (title: string, lead: ReactNode) => ReactNode;
 
 function NextBar({ label, onClick, disabled, hint = true }: { label: string; onClick: () => void; disabled?: boolean; hint?: boolean }) {
   useEnter(onClick, !disabled);
-  return <div className="sticky bottom-0 z-10 -mx-1 mt-6 flex flex-wrap items-center gap-3 bg-paper/95 px-1 py-3 backdrop-blur dark:bg-[#0E1320]/95">
+  return <div className="sticky bottom-[var(--bnav)] z-10 -mx-1 mt-6 flex flex-wrap items-center gap-3 bg-paper/95 px-1 py-3 backdrop-blur dark:bg-[#0E1320]/95">
     <Button onClick={onClick} disabled={disabled} data-testid="stage-next">{label}</Button>
     {hint && <span className="hidden text-xs text-ink-soft sm:inline">lub Enter</span>}
   </div>;

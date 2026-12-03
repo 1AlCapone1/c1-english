@@ -7,7 +7,7 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" 
 export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ variant = "primary", size = "md", className, type = "button", ...p }, ref) {
   return <button ref={ref} type={type} {...p} className={cx(
     "inline-flex items-center justify-center gap-2 rounded-lg font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 disabled:cursor-not-allowed",
-    size === "sm" ? "px-3 py-1.5 text-sm" : "px-4 py-2.5",
+    size === "sm" ? "min-h-9 px-3 py-1.5 text-sm" : "min-h-11 px-4 py-2.5",
     variant === "primary" && "bg-accent text-white hover:brightness-110 dark:bg-accent-dark dark:text-[#0E1320]",
     variant === "quiet" && "bg-black/5 text-ink hover:bg-black/10 dark:bg-white/10 dark:text-[#E5E8F1] dark:hover:bg-white/15",
     variant === "ghost" && "text-accent hover:bg-accent-soft dark:text-accent-dark dark:hover:bg-white/5",
@@ -15,7 +15,7 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ 
     className)} />;
 });
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-xl border border-black/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#161D2E]", className)}>{children}</div>;
+  return <div className={cx("rounded-2xl border border-black/10 bg-white p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-[#161D2E]", className)}>{children}</div>;
 }
 export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "ok" | "bad" | "warn" | "accent" }) {
   return <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold",
@@ -43,16 +43,16 @@ export function Feedback({ tone, title, children }: { tone: "ok" | "bad" | "warn
     {title && <b className="font-display">{title}</b>}{children}</div>;
 }
 export function PageHeader({ eyebrow, title, lead, actions }: { eyebrow?: string; title: string; lead?: ReactNode; actions?: ReactNode }) {
-  return <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div className="max-w-3xl">
-    {eyebrow && <div className="text-xs font-bold uppercase tracking-widest text-ink-soft dark:text-[#9AA3B8]">{eyebrow}</div>}
-    <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
-    {lead && <p className="mt-2 text-lg text-ink-soft dark:text-[#9AA3B8]">{lead}</p>}</div>{actions}</div>;
+  return <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4"><div className="max-w-3xl">
+    {eyebrow && <div className="text-[11px] font-bold uppercase tracking-widest text-ink-soft sm:text-xs dark:text-[#9AA3B8]">{eyebrow}</div>}
+    <h1 className="mt-1 font-display text-[1.7rem] font-extrabold leading-tight tracking-tight sm:text-4xl">{title}</h1>
+    {lead && <p className="mt-1.5 text-[0.95rem] leading-relaxed text-ink-soft sm:mt-2 sm:text-lg dark:text-[#9AA3B8]">{lead}</p>}</div>{actions && <div className="w-full sm:w-auto [&_button]:w-full sm:[&_button]:w-auto">{actions}</div>}</div>;
 }
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return <div className="rounded-xl border border-dashed border-black/20 p-8 text-center dark:border-white/20"><b className="font-display text-lg">{title}</b><div className="mt-2 text-ink-soft dark:text-[#9AA3B8]">{children}</div></div>;
 }
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
-  return <Card><div className="text-xs font-bold uppercase tracking-widest text-ink-soft dark:text-[#9AA3B8]">{label}</div><div className="mt-2 font-display text-3xl font-extrabold tabular-nums">{value}</div>{sub && <div className="mt-1 text-sm text-ink-soft dark:text-[#9AA3B8]">{sub}</div>}</Card>;
+  return <Card><div className="text-[10px] font-bold uppercase tracking-widest text-ink-soft sm:text-xs dark:text-[#9AA3B8]">{label}</div><div className="mt-1.5 font-display text-2xl font-extrabold tabular-nums sm:mt-2 sm:text-3xl">{value}</div>{sub && <div className="mt-1 text-xs leading-snug text-ink-soft sm:text-sm dark:text-[#9AA3B8]">{sub}</div>}</Card>;
 }
 export function Diff({ user, right }: { user: string; right: string }) {
   const d = diffSegments(user, right);
@@ -75,5 +75,5 @@ export function Confirm({ label, onConfirm, children }: { label: string; onConfi
   return ask ? <span className="inline-flex items-center gap-2"><span className="text-sm">{label}</span><Button size="sm" variant="danger" onClick={() => { setAsk(false); onConfirm(); }}>Tak</Button><Button size="sm" variant="quiet" onClick={() => setAsk(false)}>Nie</Button></span>
     : <span onClick={() => setAsk(true)}>{children}</span>;
 }
-export const inputCls = "w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 dark:border-white/15 dark:bg-[#0E1320] dark:focus:border-accent-dark";
+export const inputCls = "w-full rounded-xl border border-black/15 bg-white px-3 py-2.5 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 dark:border-white/15 dark:bg-[#0E1320] dark:focus:border-accent-dark";
 export const answerCls = "w-full max-w-xl border-0 border-b-2 border-ink bg-transparent px-1 py-2 font-mono text-lg outline-none focus:border-accent focus:bg-accent-soft/50 dark:border-[#E5E8F1] dark:focus:border-accent-dark dark:focus:bg-white/5";

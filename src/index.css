@@ -2,7 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+/* height of the phone tab bar (0 on large screens, where the sidebar is used) – sticky action bars sit above it */
+:root { --bnav: calc(4rem + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) { :root { --bnav: 0px; } }
+@media (display-mode: standalone) { body { overscroll-behavior-y: none; } }
 body { font-family: "Atkinson Hyperlegible", system-ui, sans-serif; }
 h1, h2, h3 { text-wrap: balance; }
 :focus-visible { outline: 2px solid #2944C4; outline-offset: 2px; }
