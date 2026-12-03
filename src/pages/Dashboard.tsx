@@ -51,11 +51,11 @@ export default function Dashboard() {
     {/* quick actions */}
     <div className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:gap-4">
       <Link to="/review" data-testid="dash-srs" className="group rounded-2xl border border-black/10 bg-white p-4 shadow-sm transition active:scale-[.99] dark:border-white/10 dark:bg-[#161D2E]">
-        <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-widest text-ink-soft sm:text-xs dark:text-[#9AA3B8]">Powtórki</span><Pill tone={d.words_due ? "warn" : "ok"}>{d.words_due ? "czekają" : "na bieżąco"}</Pill></div>
+        <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-widest text-ink-soft sm:text-xs dark:text-[#9AA3B8]">Powtórki</span><span aria-hidden className={d.words_due ? "h-2.5 w-2.5 rounded-full bg-amber-500" : "h-2.5 w-2.5 rounded-full bg-emerald-500"} /></div>
         <div className="mt-1.5 font-display text-2xl font-extrabold tabular-nums sm:text-3xl">{d.words_due}</div>
-        <div className="text-xs text-ink-soft sm:text-sm dark:text-[#9AA3B8]">do powtórki teraz →</div></Link>
+        <div className="text-xs text-ink-soft sm:text-sm dark:text-[#9AA3B8]">{d.words_due ? "do powtórki teraz →" : "wszystko na bieżąco →"}</div></Link>
       <Link to="/mistakes" className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm transition active:scale-[.99] dark:border-white/10 dark:bg-[#161D2E]">
-        <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-widest text-ink-soft sm:text-xs dark:text-[#9AA3B8]">Błędy</span><Pill tone={d.mistakes_open ? "bad" : "ok"}>{d.mistakes_open ? "do poprawy" : "brak"}</Pill></div>
+        <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-widest text-ink-soft sm:text-xs dark:text-[#9AA3B8]">Błędy</span><span aria-hidden className={d.mistakes_open ? "h-2.5 w-2.5 rounded-full bg-red-500" : "h-2.5 w-2.5 rounded-full bg-emerald-500"} /></div>
         <div className="mt-1.5 font-display text-2xl font-extrabold tabular-nums sm:text-3xl">{d.mistakes_open}</div>
         <div className="text-xs text-ink-soft sm:text-sm dark:text-[#9AA3B8]">w notatniku błędów →</div></Link>
     </div>

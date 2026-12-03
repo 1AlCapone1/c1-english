@@ -212,9 +212,9 @@ export default function Review() {
     <PageHeader eyebrow="Spaced repetition · active recall" title="Powtórki (SRS)"
       lead="Wpisujesz odpowiedź z pamięci – dopiero potem widzisz poprawną. Oceniasz, jak dobrze pamiętałeś (Nie pamiętam / Trudne / Dobre / Łatwe), a system ustala następną powtórkę: błąd = wcześniej, łatwo = później. Słowa i gramatyka mają wspólny harmonogram." />
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
-      <Stat label="Do powtórki dziś" value={<span data-testid="srs-due">{d.dueToday}</span>} sub={`zaległe: ${d.dueNow}`} />
-      <Stat label="Nowe dziś" value={d.newAllowed} sub={d.newAllowed < d.newLeft ? `limit ${d.newPerDay} – mniej przez zaległości` : `limit ${d.newPerDay} dziennie`} />
-      <Stat label="Skuteczność (30 dni)" value={d.retention === null ? "–" : `${d.retention}%`} sub={`${d.reviews30} powtórek`} />
+      <Stat label="Na dziś" value={<span data-testid="srs-due">{d.dueToday}</span>} sub={`zaległe: ${d.dueNow}`} />
+      <Stat label="Nowe" value={d.newAllowed} sub={d.newAllowed < d.newLeft ? `dziś · limit ${d.newPerDay} (mniej przez zaległości)` : `dziś · limit ${d.newPerDay}`} />
+      <Stat label="Skuteczność" value={d.retention === null ? "–" : `${d.retention}%`} sub={`30 dni · ${d.reviews30} powtórek`} />
     </div>
     <Card className="mt-4">
       {ready ? <div className="flex flex-wrap items-center gap-3">
