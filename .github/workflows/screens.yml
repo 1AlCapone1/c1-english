@@ -3,6 +3,9 @@ name: Phone screenshots (manual)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   screens:
     runs-on: ubuntu-latest
@@ -14,6 +17,9 @@ jobs:
       - run: npx vite build --outDir dist-e2e
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test e2e/screens.spec.ts --project=iphone --project=iphone-dark --retries=0
-      - uses: actions/upload-artifact@v4
+      - name: Publish screenshots to the "screens" branch (overwritten each run)
         if: always()
-        with: { name: screens, path: screens, retention-days: 3 }
+        run: |
+          cd screens && git init -q -b screens && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens
