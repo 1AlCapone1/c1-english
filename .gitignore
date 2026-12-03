@@ -7,3 +7,4 @@ test-results
 *.log
 dist-e2e
 __pycache__
+screens/
