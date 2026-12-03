@@ -9,6 +9,11 @@ import "./index.css";
 
 installEnterGuard();
 
+// installed phone app (PWA): cache every file so the app opens and works without internet
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => { /* app still works online */ }); });
+}
+
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 // learning content ships with the app; load it before the first screen
 initLocalDb()

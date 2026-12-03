@@ -164,3 +164,22 @@ test("no login: old auth links open the app; backup export → clear → import 
   await page.goto("/#/tests");
   await expect(page.getByRole("cell", { name: /Test mieszany/ }).first()).toBeVisible({ timeout: 15_000 });
 });
+
+test("phone app (PWA): manifest, offline start after the first visit", async ({ page, context }) => {
+  test.skip(test.info().project.name !== "desktop", "desktop project only");
+  await login(page);
+  const manifest = await (await page.request.get("manifest.webmanifest")).json();
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.icons.length).toBeGreaterThanOrEqual(2);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.goto("/#/settings");
+  await expect(page.getByTestId("install-app")).toBeVisible();
+  // everything cached: works with the network switched off
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByTestId("install-app")).toBeVisible({ timeout: 20_000 });
+  await page.goto("/#/flashcards");
+  await page.getByTestId("start-flashcards").click();
+  await expect(page.getByTestId("word-preview")).toBeVisible({ timeout: 20_000 });
+  await context.setOffline(false);
+});

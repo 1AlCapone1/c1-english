@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../lib/auth";
 import { listHidden, unhideWord, updateProfile } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
@@ -25,6 +25,7 @@ export default function Settings() {
       <label className="flex flex-col gap-1 text-sm font-bold">Motyw<select className={inputCls} value={theme} onChange={(e) => setTheme(e.target.value as typeof theme)}><option value="system">Systemowy</option><option value="light">Jasny</option><option value="dark">Ciemny</option></select></label>
       {msg && <Feedback tone={msg.tone}>{msg.t}</Feedback>}
       <div><Button type="submit">Zapisz</Button></div></form></Card>
+    <InstallApp />
     <Backup />
     <HiddenWords />
   </div>;
@@ -73,5 +74,25 @@ function Backup() {
       <Confirm label="Usunąć wszystkie postępy z tej przeglądarki?" onConfirm={() => { clearAll(); location.reload(); }}><Button variant="danger">Usuń wszystkie dane</Button></Confirm>
     </div>
     {msg && <div className="mt-3"><Feedback tone={msg.tone}>{msg.t}</Feedback></div>}
+  </Card></div>;
+}
+
+type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+let deferredInstall: InstallEvent | null = null;
+if (typeof window !== "undefined") window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e as InstallEvent; });
+
+/** Install as a phone app (PWA): home-screen icon, full screen, works offline. */
+function InstallApp() {
+  const standalone = typeof window !== "undefined" && (matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const [canPrompt, setCanPrompt] = useState(!!deferredInstall);
+  useEffect(() => { const f = () => setTimeout(() => setCanPrompt(!!deferredInstall)); window.addEventListener("beforeinstallprompt", f); return () => window.removeEventListener("beforeinstallprompt", f); }, []);
+  return <div data-testid="install-app"><Card className="mt-4"><h2 className="font-display text-lg font-bold">Aplikacja na telefon</h2>
+    {standalone ? <p className="mt-1 text-sm">Używasz zainstalowanej aplikacji. Działa też bez internetu.</p> : <>
+      <p className="mt-1 text-sm text-ink-soft">Zainstaluj kurs na ekranie głównym: ikona, pełny ekran, działa bez internetu.</p>
+      {canPrompt ? <div className="mt-3"><Button onClick={async () => { const e = deferredInstall; if (!e) return; await e.prompt(); await e.userChoice; deferredInstall = null; setCanPrompt(false); }}>Zainstaluj aplikację</Button></div>
+        : ios ? <p className="mt-2 text-sm">iPhone (Safari): <b>Udostępnij</b> (kwadrat ze strzałką) → <b>Do ekranu początkowego</b> → <b>Dodaj</b>.</p>
+        : <p className="mt-2 text-sm">Android (Chrome): menu <b>⋮</b> → <b>Zainstaluj aplikację</b> (lub <b>Dodaj do ekranu głównego</b>).</p>}</>}
+    <p className="mt-2 text-sm text-ink-soft">Postępy z innej przeglądarki przeniesiesz kopią zapasową: pobierz ją tam, a potem <b>w zainstalowanej aplikacji</b> wybierz „Wczytaj kopię…” (na iPhonie aplikacja ma osobną pamięć niż Safari).</p>
   </Card></div>;
 }
