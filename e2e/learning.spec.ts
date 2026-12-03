@@ -174,16 +174,10 @@ test("phone app (PWA): manifest, offline start after the first visit", async ({ 
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.goto("/#/settings");
   await expect(page.getByTestId("install-app")).toBeVisible();
-  const diag = await page.evaluate(async () => ({ controlled: !!navigator.serviceWorker.controller, caches: await Promise.all((await caches.keys()).map(async (k) => [k, (await (await caches.open(k)).keys()).map((r) => r.url)])) }));
-  console.log("SW", diag.controlled, diag.caches.map((c) => c[1].length));
-  page.on("console", (m) => console.log("CONSOLE", m.type(), m.text().slice(0, 300)));
-  page.on("pageerror", (e) => console.log("PAGEERROR", e.message.slice(0, 300)));
-  page.on("requestfailed", (r) => console.log("REQFAIL", r.url().slice(0, 120), r.failure()?.errorText));
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   // everything cached: works with the network switched off
   await context.setOffline(true);
-  await page.reload().catch((e) => console.log("RELOAD", String(e).slice(0, 300)));
-  await page.waitForTimeout(3000);
-  console.log("URL", page.url(), "BODY", (await page.content().catch(() => "")).slice(0, 600));
+  await page.reload();
   await expect(page.getByTestId("install-app")).toBeVisible({ timeout: 20_000 });
   await page.goto("/#/flashcards");
   await page.getByTestId("start-flashcards").click();

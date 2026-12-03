@@ -36,12 +36,12 @@ self.addEventListener("fetch", (e) => {
   // the page itself: newest version when online, cached copy offline
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put("index.html", copy)); return r; })
-      .catch(() => caches.match("index.html", { ignoreSearch: true })));
+      .catch(() => caches.match("index.html", { ignoreSearch: true, ignoreVary: true })));
     return;
   }
   // fonts (Google) and app files: cache first, then network (and keep a copy)
   if (url.origin === location.origin || /fonts\\.(googleapis|gstatic)\\.com$/.test(url.hostname)) {
-    e.respondWith(caches.match(req, { ignoreSearch: url.origin === location.origin }).then((hit) => hit || fetch(req).then((r) => {
+    e.respondWith(caches.match(req, { ignoreSearch: url.origin === location.origin, ignoreVary: true }).then((hit) => hit || fetch(req).then((r) => {
       if (r.ok || r.type === "opaque") { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return r;
     })));
